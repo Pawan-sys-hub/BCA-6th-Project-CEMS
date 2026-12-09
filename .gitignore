@@ -1,0 +1,9 @@
+.env
+venv/
+__pycache__/
+*.pyc
+app/static/qr/
+app/static/certificates/
+app/static/uploads/
+instance/
+.pytest_cache/

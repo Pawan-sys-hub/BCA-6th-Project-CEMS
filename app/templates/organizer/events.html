@@ -1,0 +1,56 @@
+{# Organizer: my events. Data from organizer.events(): events (this page), page (Pagination) #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}My events{% endblock %}
+
+{% block content %}
+{% call m.page_head('My events', page.total ~ ' events you organize') %}
+  {{ m.button('New event', url_for('organizer.event_form'), icon='plus-lg', size='sm') }}
+{% endcall %}
+
+{% if events %}
+<ul class="list-rows">
+  {% for e in events %}
+    <li class="org-row">
+      {{ m.icon_tile(e.icon, 'sm') }}
+      <div class="list-row__main">
+        <a class="list-row__name" href="{{ url_for('public.event_detail', event_id=e.id) }}">{{ e.title }}</a>
+        <span class="label"><i class="bi bi-calendar3 text-sky" aria-hidden="true"></i> {{ e.date|nice_date }} · {{ e.time }}</span>
+      </div>
+
+      <div class="seats" aria-label="{{ e.registered }} of {{ e.capacity }} seats taken">
+        <div class="seats__text"><strong>{{ e.registered }}</strong><span class="label">/{{ e.capacity }} seats</span></div>
+        <div class="bar" aria-hidden="true"><span style="width: {{ e.percent }}%"></span></div>
+      </div>
+
+      {{ m.status_pill(e.status, 'org-row__status') }}
+
+      <div class="org-row__actions">
+        <a class="btn-ghost btn-ghost--sm" href="{{ url_for('organizer.participants', event_id=e.id) }}">
+          <i class="bi bi-people" aria-hidden="true"></i>Participants<span class="visually-hidden"> of {{ e.title }}</span>
+        </a>
+        {% if e.status in ('upcoming', 'full') %}
+          <a class="btn-ghost btn-ghost--sm" href="{{ url_for('organizer.event_form', event_id=e.id) }}">
+            <i class="bi bi-pencil" aria-hidden="true"></i>Edit<span class="visually-hidden"> {{ e.title }}</span>
+          </a>
+          {{ m.delete_button(url_for('organizer.event_delete', event_id=e.id), e.title) }}
+        {% endif %}
+        {% if e.status in ('upcoming', 'full', 'ongoing') %}
+          {{ m.button('Scan', url_for('organizer.scan', event=e.id), icon='qr-code-scan', size='xs') }}
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{{ m.pagination(page) }}
+{% else %}
+  <div class="empty">
+    {{ m.icon_tile('calendar-plus', 'lg') }}
+    <p class="page-title fs-5">No events yet</p>
+    {{ m.button('Create your first event', url_for('organizer.event_form'), icon='plus-lg', size='sm') }}
+  </div>
+{% endif %}
+
+{% include "partials/_delete_modal.html" %}
+{% endblock %}

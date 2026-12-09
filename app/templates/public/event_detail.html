@@ -1,0 +1,108 @@
+{# Event detail (public). Data from public.event_detail(): event, my_registration (None if not registered) #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="detail">
+
+  <!-- ============ Left: header card, info tiles, description ============ -->
+  <article class="panel detail__main">
+    <a class="link-back" href="{{ url_for('public.events') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>All events</a>
+
+    {% if event.banner %}
+      <img class="detail-banner" src="{{ url_for('static', filename='uploads/banners/' ~ event.banner) }}" alt="">
+    {% endif %}
+    <header class="detail-head">
+      <div class="chip-row mb-0">
+        <span class="pill pill--white"><i class="bi bi-{{ event.icon }}" aria-hidden="true"></i>{{ event.category }}</span>
+        <span class="pill pill--white"><i class="bi bi-mortarboard" aria-hidden="true"></i>{{ 'All departments' if event.department == 'All' else event.department }}</span>
+        {% if event.status != 'upcoming' %}{{ m.status_pill(event.status) }}{% endif %}
+      </div>
+
+      <div class="detail-head__body">
+        <div class="date-chip date-chip--lg">
+          <span class="date-chip__day">{{ event.date|day }}</span>
+          <span class="date-chip__month">{{ event.date|month }}</span>
+        </div>
+        <div>
+          <p class="label-card mb-1">{{ event.date.strftime('%A, %Y') }}</p>
+          <h1 class="detail-head__title">{{ event.title }}</h1>
+        </div>
+      </div>
+    </header>
+
+    <div class="info-tiles">
+      {{ m.info_tile('clock', 'Time', event.time) }}
+      {{ m.info_tile('geo-alt', 'Venue', event.venue) }}
+      {{ m.info_tile('person-badge', 'Organizer', event.organizer) }}
+    </div>
+
+    <h2 class="page-title fs-5 mb-2">About this event</h2>
+    <p class="detail__text">{{ event.description }}</p>
+  </article>
+
+  <!-- ============ Right: seats ring, rules, register button ============ -->
+  <aside class="panel detail__side" aria-label="Registration">
+    <h2 class="page-title fs-5">Seats</h2>
+
+    <div class="d-flex align-items-center gap-3">
+      {{ m.ring(event.percent, event.seats_left, 'left',
+                aria=event.seats_left ~ ' of ' ~ event.capacity ~ ' seats left') }}
+      <div>
+        <div class="big-num">{{ event.registered }}</div>
+        <div class="label">registered of {{ event.capacity }}</div>
+      </div>
+    </div>
+
+    {% if event.waitlisted %}<p class="label mb-0">{{ event.waitlisted }} on the waitlist</p>{% endif %}
+
+    <ul class="rule-chips" aria-label="Registration rules">
+      <li class="pill pill--soft"><i class="bi bi-person-check" aria-hidden="true"></i>1 per student</li>
+      <li class="pill pill--soft"><i class="bi bi-calendar2-x" aria-hidden="true"></i>No clash</li>
+      <li class="pill pill--soft"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Waitlist</li>
+    </ul>
+
+    {% if event.status == 'completed' %}
+      <p class="label mb-0">This event has ended. Registration is closed.</p>
+    {% elif event.status == 'cancelled' %}
+      <p class="label mb-0">This event was cancelled.</p>
+    {% elif not current_user.is_authenticated %}
+      {# Visitors log in first, then come back to this page (?next=) #}
+      {{ m.button('Join waitlist' if event.is_full else 'Log in to register',
+                  url_for('auth.login', next=request.path), icon='box-arrow-in-right', block=True) }}
+      <p class="label mt-2 mb-0">{{ "All seats are taken. You'll get a seat if someone cancels." if event.is_full else "You'll get a QR ticket after registering." }}</p>
+    {% elif current_user.role != 'student' %}
+      <p class="label mb-0">Only students can register for events.</p>
+    {% elif my_registration and my_registration.status == 'registered' %}
+      <p class="notice mb-3"><i class="bi bi-check-circle" aria-hidden="true"></i>You're registered.</p>
+      {{ m.button('View my ticket', url_for('student.ticket', ticket_id=my_registration.id), icon='qr-code', block=True) }}
+    {% elif my_registration and my_registration.status == 'waitlisted' %}
+      <div class="waitlist-box">
+        <span class="waitlist-box__pos" aria-hidden="true">#{{ my_registration.waitlist_position }}</span>
+        <div>
+          <div class="fw-bold">You're number {{ my_registration.waitlist_position }} on the waitlist</div>
+          <p class="label mb-0">If someone cancels, the first person on the list gets the seat automatically.</p>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('student.cancel', ticket_id=my_registration.id) }}" class="mt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn-ghost w-100 justify-content-center" type="submit">Leave the waitlist</button>
+      </form>
+    {% elif not event.registration_open %}
+      <p class="label mb-0">Registration for this event is closed.</p>
+    {% else %}
+      {# POST + CSRF token. The server decides: registered (seat left) or waitlisted (full). #}
+      <form method="post" action="{{ url_for('student.register', event_id=event.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ m.button('Join waitlist' if event.is_full else 'Register', type='submit',
+                    icon='hourglass-split' if event.is_full else 'arrow-right', block=True) }}
+      </form>
+      <p class="label mt-2 mb-0">{{ "All seats are taken. You'll get a seat automatically if someone cancels."
+                                   if event.is_full else "You'll get a QR ticket after registering." }}</p>
+    {% endif %}
+  </aside>
+
+</div>
+{% endblock %}
