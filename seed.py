@@ -1,6 +1,6 @@
 """
 Fill the database with test data: 6 categories, 1 admin, 2 organizers,
-10 students, 10 events (December 2026 / January 2027) and some registrations
+10 students, 10 events (1 finished, 9 in the next six weeks) and some registrations
 (one full event with a waitlist, one finished event with attendance).
 
 Run AFTER the tables exist (flask --app run db upgrade):
@@ -44,33 +44,44 @@ STUDENTS = [
     ("Dipesh Bhandari", "BBS", "6th", "45", "Social,Sports"),
 ]
 
-# title, category, department, venue, start, hours long, capacity, organizer index, description
+# All dates are counted from the day you run seed.py, so the demo always has one finished
+# event and the rest in the coming weeks (it never goes out of date before the viva).
+TODAY = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def day(offset, hour):
+    """The date `offset` days from today (negative = in the past), at `hour` o'clock."""
+    return TODAY + timedelta(days=offset, hours=hour)
+
+
+# title, category, department, venue, start (days from today, hour), hours long, capacity,
+# organizer index, description
 EVENTS = [
-    ("UI/UX Design Workshop", "Workshop", "BIM", "Computer Lab 1", datetime(2026, 12, 1, 10, 0), 6, 60, 0,
+    ("UI/UX Design Workshop", "Workshop", "BIM", "Computer Lab 1", day(-8, 10), 6, 60, 0,
      "Figma basics: from wireframes to a clickable prototype. Bring your laptop with Figma installed."),
-    ("Tech Fest 2026", "Technology", "All", "Main Auditorium", datetime(2026, 12, 12, 10, 0), 6, 200, 0,
+    ("Tech Fest 2026", "Technology", "All", "Main Auditorium", day(3, 10), 6, 200, 0,
      "Project expo, coding contest and tech talks by alumni working in Kathmandu's IT companies."),
-    ("Inter-College Futsal Cup", "Sports", "All", "Futsal Ground", datetime(2026, 12, 15, 8, 0), 6, 64, 1,
+    ("Inter-College Futsal Cup", "Sports", "All", "Futsal Ground", day(6, 8), 6, 64, 1,
      "Knock-out futsal tournament with 8 teams. Register as a player; teams are made on the day."),
-    ("Python Bootcamp", "Workshop", "BCA", "Computer Lab 2", datetime(2026, 12, 18, 11, 0), 4, 8, 0,
+    ("Python Bootcamp", "Workshop", "BCA", "Computer Lab 2", day(9, 11), 4, 8, 0,
      "Hands-on Python from the basics to a small Flask web app, in one day."),
-    ("Cultural Evening", "Culture", "All", "Open Theatre", datetime(2026, 12, 20, 16, 0), 3, 300, 1,
+    ("Cultural Evening", "Culture", "All", "Open Theatre", day(11, 16), 3, 300, 1,
      "Music, dance and drama by students, with traditional food stalls."),
-    ("Career Talk: Freelancing", "Seminar", "BBA", "Seminar Hall", datetime(2026, 12, 22, 13, 0), 2, 80, 1,
+    ("Career Talk: Freelancing", "Seminar", "BBA", "Seminar Hall", day(13, 13), 2, 80, 1,
      "Alumni share how they started freelancing: finding clients, pricing and getting paid from Nepal."),
-    ("Blood Donation Camp", "Social", "All", "College Ground", datetime(2027, 1, 4, 9, 0), 6, 100, 1,
+    ("Blood Donation Camp", "Social", "All", "College Ground", day(26, 9), 6, 100, 1,
      "Organised with the Nepal Red Cross Society. Eat breakfast before you donate."),
-    ("24h Hackathon", "Technology", "BCA", "Lab Block", datetime(2027, 1, 10, 9, 0), 24, 60, 0,
+    ("24h Hackathon", "Technology", "BCA", "Lab Block", day(32, 9), 24, 60, 0,
      "Build something useful for your community in 24 hours, in teams of three."),
-    ("Maghe Sankranti Celebration", "Culture", "All", "Open Theatre", datetime(2027, 1, 14, 11, 0), 3, 250, 1,
+    ("Maghe Sankranti Celebration", "Culture", "All", "Open Theatre", day(36, 11), 3, 250, 1,
      "Celebrate Maghe Sankranti with ghee, chaku, til ko laddu and cultural programmes."),
-    ("Cyber Security Seminar", "Seminar", "All", "Seminar Hall", datetime(2027, 1, 20, 14, 0), 2, 80, 0,
+    ("Cyber Security Seminar", "Seminar", "All", "Seminar Hall", day(42, 14), 2, 80, 0,
      "Staying safe online: strong passwords, phishing, mobile banking scams and two-factor login."),
 ]
 
 
-# Sample registrations: event title -> list of (student first name, minutes after 09:00 on 20 Nov
-# when they registered, checked in at "HH:MM" or None). Order of registering = waitlist order.
+# Sample registrations: event title -> list of (student first name, minutes after 09:00, 19 days
+# ago, when they registered, checked in at "HH:MM" or None). Order of registering = waitlist order.
 REGISTRATIONS = {
     # finished event with attendance (for the dashboard chart and the attendance ring)
     "UI/UX Design Workshop": [("Sita", 0, "09:52"), ("Binita", 5, "09:58"), ("Aarav", 9, "10:03"),
@@ -147,7 +158,7 @@ def seed():
             db.session.add(Registration(
                 user=students[first_name], event=event, qr_token=new_token(),
                 status="registered" if position < event.capacity else "waitlisted",
-                created_at=datetime(2026, 11, 20, 9, 0) + timedelta(minutes=minutes),
+                created_at=day(-19, 9) + timedelta(minutes=minutes),
                 attended=checked_in is not None,
                 checked_in_at=datetime.combine(event.start_at.date(),
                                                datetime.strptime(checked_in, "%H:%M").time())

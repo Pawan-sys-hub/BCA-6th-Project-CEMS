@@ -6,7 +6,7 @@ replace mock data (`app/mock_data.py`) with real database data, step by step.
 
 ## Stack
 Flask (app factory + blueprints), Flask-SQLAlchemy, Flask-Migrate, PyMySQL, Flask-Login,
-Flask-WTF (forms + CSRF), python-dotenv, qrcode, ReportLab, pytest. Database: MySQL, `cems_db`.
+Flask-WTF (forms + CSRF), python-dotenv, qrcode, ReportLab, pytest. Database: MySQL, `BCA_6thsem_cems_db` (name set in `.env`).
 
 ## Secrets
 - All credentials are in `.env` (never commit it, never print its values, never hard-code them).

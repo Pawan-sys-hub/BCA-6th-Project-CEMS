@@ -47,9 +47,9 @@ You need Python 3.10+ and MySQL 8 (or MariaDB / XAMPP) running on `localhost:330
 
 **1. Database and user** (in `sudo mysql`, or phpMyAdmin → SQL):
 ```sql
-CREATE DATABASE cems_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE BCA_6thsem_cems_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'pawan'@'localhost' IDENTIFIED BY 'your-password';
-GRANT ALL PRIVILEGES ON cems_db.* TO 'pawan'@'localhost';
+GRANT ALL PRIVILEGES ON BCA_6thsem_cems_db.* TO 'pawan'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
@@ -69,7 +69,7 @@ Special characters in `DB_PASSWORD` (like `@` or `!`) are fine: `config.py` enco
 
 **4. Tables and test data**
 ```bash
-flask --app run check-db        # must print: OK: connected to database 'cems_db'
+flask --app run check-db        # must print: OK: connected to database 'BCA_6thsem_cems_db'
 flask --app run db upgrade      # creates / updates the tables from migrations/
 flask --app run create-admin    # first admin, from ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD in .env
 python seed.py                  # optional demo data (uses ADMIN_* and SEED_DEMO_PASSWORD from .env)
@@ -84,7 +84,7 @@ source venv/bin/activate
 python run.py                   # http://127.0.0.1:5000/
 ```
 
-Start again with fresh test data: `python seed.py --reset`.
+Start again with fresh test data: `python seed.py --reset` (event dates are counted from the day you run it, so re-seed shortly before a demo).
 After changing `app/models.py`: `flask --app run db migrate -m "what changed"` then `flask --app run db upgrade`.
 
 ## Test accounts (from `seed.py` — development only)
@@ -107,7 +107,7 @@ No passwords are written in the code or in this README: they come from your `.en
 ## Tests
 
 ```bash
-pytest -q          # 89 tests, about 40 seconds
+pytest -q          # 97 tests, about 45 seconds
 ```
 Tests use a temporary in-memory SQLite database and temporary folders, so they never touch MySQL or your files.
 
