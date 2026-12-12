@@ -99,9 +99,10 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 700; }
 /* ---------- 3. Page frame & panels ---------- */
 .frame { min-height: 100vh; padding: 24px; }
 
-/* The big rounded container that holds everything */
+/* The big rounded container that holds everything.
+   Full width: no max-width / auto margin, so the shell stretches
+   edge to edge inside .frame (the .frame padding keeps a small gap). */
 .shell {
-  max-width: 1280px; margin: 0 auto;
   background: var(--mist);
   border-radius: 40px;
   padding: 28px;
